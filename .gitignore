@@ -47,3 +47,5 @@ _freeze/
 .env
 .env.*
 !.env.example
+
+/.quarto/

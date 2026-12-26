@@ -1,0 +1,17 @@
+---
+title: "Problems"
+listing:
+  contents: "*/article/index.qmd"
+  type: table
+  fields: [title, subtitle, categories]
+  field-display-names:
+    title: Problem
+    subtitle: Difficulty
+    categories: Topics
+  sort: "title asc"
+  sort-ui: [title, subtitle]
+  filter-ui: true
+  categories: true
+  page-size: 25
+toc: false
+---

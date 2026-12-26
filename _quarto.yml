@@ -1,0 +1,22 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - problems/index.qmd
+    - problems/*/article/index.qmd
+
+website:
+  title: "LeetCode Lab"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: problems/index.qmd
+        text: Problems
+  search: true
+
+format:
+  html:
+    theme: cosmo
+    toc: true

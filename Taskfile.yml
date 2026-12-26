@@ -1,0 +1,146 @@
+version: "3"
+
+vars:
+  PROBLEMS_DIR: problems
+  BUILD_DIR: build
+  PYTHON: uv run python
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  # ─── scaffold ───────────────────────────────────────
+  scaffold:
+    desc: Create a new problem workspace
+    requires:
+      vars: [ID, NAME, DIFFICULTY, TOPICS]
+    env:
+      PROBLEM_ID: "{{.ID}}"
+      PROBLEM_NAME: "{{.NAME}}"
+      PROBLEM_DIFFICULTY: "{{.DIFFICULTY}}"
+      PROBLEM_TOPICS: "{{.TOPICS}}"
+    cmds:
+      - >-
+        uv run python scripts/scaffold.py
+        --id "$PROBLEM_ID" --name "$PROBLEM_NAME"
+        --difficulty "$PROBLEM_DIFFICULTY" --topics "$PROBLEM_TOPICS"
+
+  # ─── Setup ───────────────────────────────────────
+
+  setup:
+    desc: Install Python dependencies and check tools
+    cmds:
+      - rustc --version
+      - cargo --version
+      - clang++ --version
+      - uv sync --all-groups
+      - quarto --version
+
+  # ─── Rust ────────────────────────────────────────
+
+  rust:test:
+    desc: Test a Rust problem
+    requires:
+      vars: [ID]
+    cmds:
+      - cargo test --manifest-path {{.PROBLEMS_DIR}}/{{.ID}}/rust/Cargo.toml
+
+  rust:fmt:
+    desc: Check Rust formatting
+    requires:
+      vars: [ID]
+    cmds:
+      - cargo fmt --manifest-path {{.PROBLEMS_DIR}}/{{.ID}}/rust/Cargo.toml -- --check
+
+  rust:lint:
+    desc: Run Clippy with warnings treated as errors
+    requires:
+      vars: [ID]
+    cmds:
+      - cargo clippy --manifest-path {{.PROBLEMS_DIR}}/{{.ID}}/rust/Cargo.toml --all-targets -- -D warnings
+
+  # ─── C++ ─────────────────────────────────────────
+
+  cpp:test:
+    desc: Compile and run C++ tests
+    requires:
+      vars: [ID]
+    vars:
+      DIR: "{{.PROBLEMS_DIR}}/{{.ID}}/cpp"
+      OUT: "{{.BUILD_DIR}}/{{.ID}}"
+    cmds:
+      - mkdir -p "{{.OUT}}"
+      - >-
+        clang++ -std=c++20 -Wall -Wextra -Wpedantic -Werror
+        "{{.DIR}}/solution.cpp" "{{.DIR}}/test.cpp"
+        -o "{{.OUT}}/cpp-tests"
+      - '"{{.OUT}}/cpp-tests"'
+
+  # ─── Python ──────────────────────────────────────
+
+  python:test:
+    desc: Test a Python problem
+    requires:
+      vars: [ID]
+    cmds:
+      - uv run pytest "{{.PROBLEMS_DIR}}/{{.ID}}/python" -v
+
+  python:lint:
+    desc: Check Python code
+    cmds:
+      - uv run ruff check .
+
+  python:fmt:
+    desc: Check Python formatting
+    cmds:
+      - uv run ruff format --check .
+
+  # ─── Problem checks ──────────────────────────────
+
+  test:
+    desc: Run all three implementations for one problem
+    requires:
+      vars: [ID]
+    cmds:
+      - task: rust:test
+        vars: {ID: "{{.ID}}"}
+      - task: cpp:test
+        vars: {ID: "{{.ID}}"}
+      - task: python:test
+        vars: {ID: "{{.ID}}"}
+
+  check:
+    desc: Check formatting, linting and tests for one problem
+    requires:
+      vars: [ID]
+    cmds:
+      - task: rust:fmt
+        vars: {ID: "{{.ID}}"}
+      - task: rust:lint
+        vars: {ID: "{{.ID}}"}
+      - task: python:lint
+      - task: python:fmt
+      - task: test
+        vars: {ID: "{{.ID}}"}
+
+  # ─── Website ─────────────────────────────────────
+
+  site:preview:
+    desc: Preview the Quarto website
+    cmds:
+      - quarto preview
+
+  site:build:
+    desc: Render the Quarto website
+    cmds:
+      - quarto render
+
+  # ─── Maintenance ──────────────────────────────────
+
+  clean:
+    desc: Remove generated build and website output
+    prompt: Remove generated build and website output?
+    cmds:
+      - rm -rf "{{.BUILD_DIR}}" _site

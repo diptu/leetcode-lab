@@ -1,0 +1,5 @@
+---
+title: "LeetCode Lab"
+---
+
+Visual algorithm walkthroughs and solutions in Rust, C++, and Python.
